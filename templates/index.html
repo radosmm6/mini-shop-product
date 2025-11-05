@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+  <body>
+    <h1>Products</h1>
+
+    <form id="form">
+      <input name="name" placeholder="name" required />
+      <input name="sku" placeholder="sku" required />
+      <input name="price" type="number" step="0.01" placeholder="price" required />
+      <input name="category" placeholder="category" required />
+      <input name="stock" type="number" placeholder="stock" value="0" required />
+      <button>Add</button>
+    </form>
+
+    <ul id="list"></ul>
+
+    <script>
+      async function load(){
+        const res = await fetch('/products');
+        const data = await res.json();
+        list.innerHTML = data.map(p => `
+          <li>
+            #${p.id} ${p.name} — ${p.price}$
+            <button onclick="delItem(${p.id})">Delete</button>
+            <button onclick='editItem(${JSON.stringify(p)})'>Edit</button>
+          </li>`).join('');
+      }
+
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(form).entries());
+        d.price = +d.price; d.stock = +d.stock;
+        await fetch('/products', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(d)
+        });
+        form.reset();
+        load();
+      };
+
+      async function delItem(id){
+        await fetch('/products/'+id, { method:'DELETE' });
+        load();
+      }
+
+      async function editItem(p){
+        const name = prompt('New name', p.name);
+        if (name === null) return;
+        await fetch('/products/'+p.id, {
+          method:'PUT', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ name })
+        });
+        load();
+      }
+
+      load();
+    </script>
+  </body>
+</html>
